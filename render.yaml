@@ -23,7 +23,7 @@ services:
           name: deckforge-db
           property: connectionString
       - key: CORS_ORIGINS
-        sync: false # your Vercel URL, e.g. https://deckforge.vercel.app
+        sync: false # your Vercel URL, e.g. https://deckforge-beta.vercel.app
       - key: SCRYFALL_USER_AGENT
         sync: false # e.g. Deckforge/1.0 (you@example.com)
 

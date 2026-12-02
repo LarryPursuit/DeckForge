@@ -4,7 +4,10 @@ Deckforge links a Magic: The Gathering player's real card collection to their de
 
 Deck-building sites assume you own every card. Players find out too late that key cards are missing, or they buy duplicates of cards already sitting in a binder. Deckforge solves that by checking every deck against the collection you've recorded.
 
-**Live app:** _not deployed yet. See [Deployment](#deployment)._
+- **Live app:** https://deckforge-beta.vercel.app
+- **Demo login:** `demo` / `password123` (or create your own account)
+
+> The API runs on Render's free tier, which sleeps after about 15 minutes without traffic. If the first login or page load seems stuck, give it up to a minute to wake up, then everything is fast.
 
 ![Deck page showing owned and missing cards with a shopping list](docs/screenshots/deck.png)
 
@@ -17,6 +20,7 @@ Deck-building sites assume you own every card. Players find out too late that ke
 - **Collection:** add cards, change how many copies you own, and remove cards. You can filter by name or color, sort by name, price, copies or date added, and move between pages. The page header shows totals and estimated value for the whole collection.
 - **Decks:** create, rename, re-format and delete decks. Add cards to the main deck or the sideboard, change quantities, and move cards between the two.
 - **Owned vs missing:** each copy of a card in a deck is shown as a slot, filled if you own it and hollow if you don't. A progress bar shows how complete the deck is, and a shopping list prices the missing cards.
+- **Playtest:** practice a deck solo before you build it in paper. Draw an opening hand, mulligan (London rule: draw seven, then put one card on the bottom per mulligan), play cards onto the battlefield, tap and untap, move cards to the graveyard or exile, draw for the turn, and track your life total. Undo steps back through up to 50 moves. It's a goldfish board: you move the cards yourself and no game rules are enforced.
 - **Privacy:** you can only see and change your own collection and decks. Requests for someone else's data get a 403.
 - **Responsive layout:** works on phones, with keyboard focus styles and screen-reader labels.
 
@@ -32,7 +36,7 @@ Deck-building sites assume you own every card. Players find out too late that ke
 | Database | SQLite in development, PostgreSQL in production |
 | External API | [Scryfall](https://scryfall.com/docs/api) for card data, images and prices (free, no key) |
 | Frontend | React 19, React Router 7, Vite 7, plain CSS with custom properties |
-| Quality | pytest (37 tests, Scryfall mocked with `responses`), ESLint with React Hooks rules |
+| Quality | pytest (42 tests, Scryfall mocked with `responses`), Vitest (20 tests for the playtest engine), ESLint with React Hooks rules |
 | Deployment | Render (API and Postgres, via `render.yaml`), Vercel (frontend, via `client/vercel.json`) |
 
 ## Getting started
@@ -95,18 +99,21 @@ Set `SCRYFALL_MODE=fake` in `server/.env` to work without internet. Search then 
 | `AUTH_RATE_LIMIT` | no | Login and signup attempts allowed per IP. Default `10 per minute`. |
 | `TRUST_PROXY` | no | Set to `1` behind a proxy (Render) so rate limits see the real client IP. |
 
-`client/.env.local` (production builds only): `VITE_API_URL`, the full URL of the deployed API.
+`VITE_API_URL` (production builds only): the full URL of the deployed API. Set it in Vercel's project settings; see `client/.env.example`. Leave it unset locally.
 
 ## Running the tests
 
 ```bash
 cd server
-python3 -m pytest         # 37 tests
+python3 -m pytest         # 42 tests
 cd ../client
+npm run test              # 20 Vitest tests for the playtest engine
 npm run lint              # ESLint, no warnings
 ```
 
-The tests cover signup validation, login, protected routes, token errors, the Scryfall cache and required headers, rate-limit (429) handling, collection upserts, filtering and pagination, deck CRUD, the owned-vs-missing calculation, and users being blocked from each other's data. Scryfall is mocked, so the tests never call the real API.
+The server tests cover signup validation, login, protected routes, token errors, the Scryfall cache and required headers, rate-limit (429) handling, collection upserts, filtering and pagination, deck CRUD, the owned-vs-missing calculation, users being blocked from each other's data, and the production database URL. Scryfall is mocked, so the tests never call the real API.
+
+The client tests cover the playtest engine: building the library from the main deck only, shuffling without losing cards, the London mulligan, drawing from an empty library, moving and tapping cards, turn changes, starting life (40 for Commander), and that no function changes the state it was given.
 
 ## API reference
 
@@ -188,7 +195,10 @@ deckforge/
 │       ├── api.js            apiFetch(): adds the token, parses errors, handles 401
 │       ├── context/          AuthProvider and useAuth()
 │       ├── components/       Layout and route guards, CardSearch, CardImage, ManaCost, Pagination
-│       ├── pages/            Auth, Decks, DeckDetail, Collection, Search, NotFound
+│       │   └── playtest/     Zone, PlayCard, CardActions, LibraryPile, StatsBar
+│       ├── pages/            Auth, Decks, DeckDetail, Playtest, Collection, Search, NotFound
+│       ├── playtest/         engine.js (pure game-state functions), usePlaytest.js, tests, CSS
+│       ├── format.js         small display helpers
 │       └── styles.css
 ├── render.yaml               Render blueprint for the API and database
 └── docs/screenshots/
@@ -217,17 +227,46 @@ deckforge/
 
 `deck_status()` in `server/app/routes/decks.py` compares each deck row with the user's collection. Owned copies are shared between the main deck and the sideboard, with the main deck claiming them first, so four owned Lightning Bolts can't count as four in each.
 
+### Playtest
+
+The playtester runs entirely in the browser and uses the deck the API already returns, so it needs no extra routes or tables.
+
+- **`client/src/playtest/engine.js`** holds the game state (library, hand, battlefield, graveyard, exile, turn, life) and pure functions such as `newGame`, `mulligan`, `draw`, `moveCard` and `nextTurn`. Each one returns a new state object and never changes the old one.
+- **Seeded shuffles:** the random seed is chosen when a button is clicked, outside the reducer, so the reducer stays pure and tests can repeat a shuffle exactly.
+- **`usePlaytest.js`** wraps the engine in `useReducer` and keeps the last 50 states, which is all undo needs.
+- **The page** only renders zones and buttons. On phones, a selected card's actions slide up from the bottom of the screen.
+
 ## Deployment
+
+| Part | Host | URL |
+| --- | --- | --- |
+| Frontend | Vercel | https://deckforge-beta.vercel.app |
+| API | Render web service | https://deckforge-api-omar.onrender.com (health check: `/api/health`) |
+| Database | Render PostgreSQL (free) | internal to Render |
 
 **API and database on Render:**
 1. In the Render dashboard choose **New > Blueprint** and select this repo. `render.yaml` creates the web service and a free Postgres database, and generates `JWT_SECRET_KEY`.
-2. When prompted, set `CORS_ORIGINS` to your Vercel URL and `SCRYFALL_USER_AGENT` to `Deckforge/1.0 (your email)`.
+2. When prompted, set `CORS_ORIGINS` to your Vercel URL (no trailing slash) and `SCRYFALL_USER_AGENT` to `Deckforge/1.0 (your email)`.
 3. Each deploy runs `flask db upgrade`, then starts the app with `gunicorn wsgi:app`.
+4. Render names the service `deckforge-api` plus a suffix if that name is taken, so check the service page for your exact URL.
+
+`config.py` rewrites Render's `postgres://` database URL to `postgresql+psycopg2://`. SQLAlchemy 2.1 would otherwise pick the newer `psycopg` driver, which isn't installed.
 
 **Frontend on Vercel:**
-1. Import the repo and set the root directory to `client`.
-2. Add the environment variable `VITE_API_URL=https://<your-render-service>.onrender.com`.
+1. Import the repo and set the root directory to `client`, or run `vercel link` and `vercel deploy --prod` from `client/`.
+2. Add the environment variable `VITE_API_URL=https://<your-render-service>.onrender.com` for Production. Vite bakes it in at build time, so redeploy after changing it.
 3. `client/vercel.json` sends every route to `index.html`, so refreshing `/decks/3` works.
+
+**Demo data in production:** Render's free tier has no shell, so seed from your own machine using the database's **External Database URL** (Render > deckforge-db > Connect). Keep that URL out of files and commits.
+
+```bash
+cd server
+DATABASE_URL='<external database URL>' SCRYFALL_MODE=live python3 seed.py
+```
+
+Running it again resets only the demo account, which is handy if someone deletes the demo decks.
+
+**Free-tier limits:** the API sleeps after about 15 minutes idle (the first request then takes up to a minute), and Render's free PostgreSQL database expires after 30 days unless it's upgraded.
 
 ## Future improvements
 

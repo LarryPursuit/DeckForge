@@ -1,0 +1,4 @@
+# Vercel CLI project link and pulled env files
+.vercel
+.env*
+!.env.example
