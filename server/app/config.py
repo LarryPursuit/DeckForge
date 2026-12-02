@@ -2,11 +2,20 @@ import os
 from datetime import timedelta
 
 
-def _database_url():
+PSYCOPG2_SCHEME = "postgresql+psycopg2://"
+
+
+def _database_url() -> str:
+    """Read DATABASE_URL, pinning Postgres URLs to the psycopg2 driver.
+
+    Render hands out postgres:// URLs. SQLAlchemy 2.1 maps a bare postgresql://
+    to the psycopg (v3) driver, but requirements.txt installs psycopg2, so the
+    driver is named explicitly.
+    """
     url = os.getenv("DATABASE_URL", "sqlite:///deckforge.db")
-    # Render hands out postgres:// URLs; SQLAlchemy 2 wants postgresql://
-    if url.startswith("postgres://"):
-        url = url.replace("postgres://", "postgresql://", 1)
+    for scheme in ("postgres://", "postgresql://"):
+        if url.startswith(scheme):
+            return PSYCOPG2_SCHEME + url[len(scheme):]
     return url
 
 
