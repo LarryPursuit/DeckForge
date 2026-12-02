@@ -1,12 +1,10 @@
 import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/auth-context";
 
 export default function AuthPage({ mode }) {
   const isSignup = mode === "signup";
   const { login, signup, notice } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
   const [form, setForm] = useState({ username: "", email: "", password: "" });
   const [error, setError] = useState("");
   const [fields, setFields] = useState({});
@@ -20,9 +18,9 @@ export default function AuthPage({ mode }) {
     setError("");
     setFields({});
     try {
+      // On success GuestRoute sees the new user and redirects, so no navigate() here.
       if (isSignup) await signup(form);
       else await login(form.username, form.password);
-      navigate(location.state?.from || "/decks", { replace: true });
     } catch (err) {
       setError(err.message);
       setFields(err.fields);

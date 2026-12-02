@@ -5,8 +5,21 @@ import CardImage from "../components/CardImage";
 import CardSearch from "../components/CardSearch";
 import ManaCost from "../components/ManaCost";
 import { FORMATS, MAX_DECK_COPIES } from "../constants";
+import { plural } from "../format";
+import { HAND_SIZE } from "../playtest/engine";
 
 const money = (n) => `$${n.toFixed(2)}`;
+
+/** "9 missing, about $20.16 to finish." Cards without a Scryfall price are called out, not counted as $0. */
+function missingSummary(missingCount, missingCost, shoppingRows) {
+  if (missingCount === 0) return "This deck is ready to play.";
+  const unpriced = shoppingRows.filter((r) => r.card.price_usd == null).length;
+  if (unpriced === shoppingRows.length) {
+    return `${missingCount} missing. Scryfall has no price for ${missingCount === 1 ? "it" : "them"} yet.`;
+  }
+  const extra = unpriced > 0 ? `, plus ${plural(unpriced, "card")} with no price` : "";
+  return `${missingCount} missing, about ${money(missingCost)} to finish${extra}.`;
+}
 const MAX_SLOTS = 10;
 
 /** One slot per copy: filled when you own it, hollow when you don't. */
@@ -111,11 +124,18 @@ export default function DeckDetailPage() {
             <h1>{deck.name}</h1>
             <p className="lede">
               <span className="format-tag">{deck.format}</span>
-              {deck.main_count} cards{deck.side_count > 0 && `, ${deck.side_count} in sideboard`}
+              {plural(deck.main_count, "card")}{deck.side_count > 0 && `, ${deck.side_count} in sideboard`}
             </p>
             {deck.description && <p className="deck-notes">{deck.description}</p>}
           </div>
           <div className="head-actions">
+            {deck.main_count >= HAND_SIZE ? (
+              <Link className="btn btn-primary" to={`/decks/${deck.id}/playtest`}>Playtest</Link>
+            ) : (
+              <button type="button" className="btn" disabled title={`Add at least ${HAND_SIZE} main-deck cards to playtest`}>
+                Playtest
+              </button>
+            )}
             <button type="button" className="btn" onClick={() => setEditing(true)}>Edit details</button>
             {confirmDelete ? (
               <>
@@ -135,12 +155,10 @@ export default function DeckDetailPage() {
         <div className="completion">
           <div className="completion-text">
             <strong>
-              You own {t.owned} of {t.cards} cards
+              You own {t.owned} of {plural(t.cards, "card")}
             </strong>
             <span>
-              {t.missing === 0
-                ? "This deck is ready to play."
-                : `${t.missing} missing, about ${money(t.missing_cost)} to finish.`}
+              {missingSummary(t.missing, t.missing_cost, shopping)}
             </span>
           </div>
           <div className="completion-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={t.percent_owned} aria-label="Cards owned">

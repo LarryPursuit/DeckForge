@@ -8,6 +8,7 @@ import CollectionPage from "./pages/CollectionPage";
 import DeckDetailPage from "./pages/DeckDetailPage";
 import DecksPage from "./pages/DecksPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import PlaytestPage from "./pages/PlaytestPage";
 import SearchPage from "./pages/SearchPage";
 import "./styles.css";
 
@@ -25,6 +26,7 @@ createRoot(document.getElementById("root")).render(
               <Route path="/" element={<Navigate to="/decks" replace />} />
               <Route path="/decks" element={<DecksPage />} />
               <Route path="/decks/:id" element={<DeckDetailPage />} />
+              <Route path="/decks/:id/playtest" element={<PlaytestPage />} />
               <Route path="/collection" element={<CollectionPage />} />
               <Route path="/search" element={<SearchPage />} />
             </Route>

@@ -23,12 +23,20 @@ class SignupSchema(Schema):
     username = fields.String(
         required=True,
         validate=[
-            validate.Length(min=3, max=40),
+            validate.Length(min=3, max=40, error="Use 3 to 40 characters."),
             validate.Regexp(r"^[A-Za-z0-9_]+$", error="Use letters, numbers and underscores only."),
         ],
     )
-    email = fields.Email(required=True, validate=validate.Length(max=120))
-    password = fields.String(required=True, load_only=True, validate=[validate.Length(min=8), fits_bcrypt])
+    email = fields.Email(
+        required=True,
+        validate=validate.Length(max=120, error="Use 120 characters or fewer."),
+        error_messages={"invalid": "Enter a valid email address."},
+    )
+    password = fields.String(
+        required=True,
+        load_only=True,
+        validate=[validate.Length(min=8, error="Use at least 8 characters."), fits_bcrypt],
+    )
 
 
 class LoginSchema(Schema):

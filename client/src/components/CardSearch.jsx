@@ -35,6 +35,7 @@ export default function CardSearch({ actionLabel, onPick, autoFocus = false, com
       return;
     }
     const ctrl = new AbortController();
+    setMessage(""); // an "Added X" note belongs to the previous results
     setState((s) => ({ ...s, status: "loading", error: "" }));
     fetchPage(debounced, 1, ctrl.signal)
       .then((data) => setState(fromResponse(data, [])))

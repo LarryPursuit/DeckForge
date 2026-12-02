@@ -9,10 +9,15 @@ export function ProtectedRoute() {
   return <Outlet />;
 }
 
+/**
+ * Login and signup pages. Once a user exists (including right after they log in)
+ * this sends them back to the page that asked them to sign in, or to their decks.
+ */
 export function GuestRoute() {
   const { user, status } = useAuth();
+  const location = useLocation();
   if (status === "checking") return null;
-  if (user) return <Navigate to="/decks" replace />;
+  if (user) return <Navigate to={location.state?.from || "/decks"} replace />;
   return <Outlet />;
 }
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiFetch } from "../api";
 import { FORMATS } from "../constants";
-
+import { plural } from "../format";
 
 export default function DecksPage() {
   const [decks, setDecks] = useState(null);
@@ -56,7 +56,7 @@ export default function DecksPage() {
                   <span className="deck-row-name">{d.name}</span>
                   <span className="deck-row-sub">
                     <span className="format-tag">{d.format}</span>
-                    {d.main_count} cards{d.side_count > 0 && `, ${d.side_count} in sideboard`}
+                    {plural(d.main_count, "card")}{d.side_count > 0 && `, ${d.side_count} in sideboard`}
                   </span>
                   {d.description && <span className="deck-row-desc">{d.description}</span>}
                 </span>

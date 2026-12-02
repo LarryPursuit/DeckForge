@@ -1,0 +1,174 @@
+/* Playtest board: a felt table for the battlefield and hand, with the
+   library, graveyard and exile stacked in a side column. */
+
+.playtest { display: flex; flex-direction: column; gap: 1rem; }
+
+/* Turn, life and game buttons */
+.stats-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.stats { display: flex; flex-wrap: wrap; gap: 1.5rem; margin: 0; }
+.stats div { display: flex; flex-direction: column; }
+.stats dt { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.stats dd { margin: 0; font: 700 1.375rem/1.2 var(--serif); }
+.life dd { display: flex; align-items: center; gap: 0.6rem; }
+.life-total { min-width: 2ch; }
+.life-buttons { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.life-buttons button {
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 0.8125rem var(--sans);
+  padding: 0.3rem 0.5rem;
+  min-width: 2.4rem;
+  cursor: pointer;
+}
+.life-buttons button:last-child { border-right: 0; }
+.life-buttons button:hover { background: var(--brass-tint); }
+.stats-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.mulligan-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: var(--brass-tint);
+  border-left-color: var(--brass);
+}
+.mulligan-banner p { margin: 0; }
+
+/* Layout: table on the left, piles and card actions on the right */
+.playtest-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: 1rem;
+  align-items: start;
+}
+.playtest-table {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem;
+  background: radial-gradient(ellipse at top, var(--felt-light), var(--felt));
+  border-radius: calc(var(--radius) * 2);
+  color: #eef3f0;
+}
+.battlefield { display: flex; flex-direction: column; gap: 0.75rem; min-height: 16rem; }
+.playtest-side { display: flex; flex-direction: column; gap: 1rem; position: sticky; top: 1rem; }
+
+/* Zones */
+.zone-title {
+  font-size: 0.875rem;
+  font-family: var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.5rem;
+}
+.playtest-table .zone-title { color: #e9d6a8; }
+.zone-empty { margin: 0; font-size: 0.875rem; opacity: 0.75; font-style: italic; }
+.zone-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.zone-hand {
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  padding-top: 0.75rem;
+}
+.zone-hand.is-choosing .play-card { outline: 2px dashed #e9d6a8; outline-offset: 2px; }
+.zone-pile {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+}
+.zone-pile .zone-cards { gap: 0.4rem; }
+.zone-pile .play-card { width: 3.6rem; }
+
+/* Cards */
+.play-card {
+  display: block;
+  width: 6.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: var(--card-radius);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  flex-shrink: 0;
+}
+.play-card:hover { transform: translateY(-3px); }
+.play-card:focus-visible,
+.play-card.is-selected { box-shadow: 0 0 0 3px #f2c14e; outline: none; }
+.play-card.is-tapped { transform: rotate(90deg) scale(0.85); margin: 0 1.1rem; }
+.play-card.is-tapped:hover { transform: rotate(90deg) scale(0.85) translateX(-3px); }
+.play-card .card-frame { font-size: 0.55rem; }
+
+/* Library */
+.library-pile {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+}
+.library-visual { width: 5.5rem; margin-bottom: 0.6rem; }
+.card-back {
+  aspect-ratio: 63 / 88;
+  border-radius: var(--card-radius);
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.06) 0 6px, transparent 6px 12px),
+    linear-gradient(160deg, var(--felt-light), var(--felt));
+  border: 3px solid var(--brass);
+  box-shadow: 3px 3px 0 #9fa8a2, 5px 5px 0 #b7bfba;
+}
+.card-back.is-empty { opacity: 0.25; box-shadow: none; border-style: dashed; }
+.library-buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+/* Selected card */
+.card-actions-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.6rem; }
+.card-actions-head h2 { font-size: 1.05rem; }
+.card-actions-image { max-width: 12rem; margin: 0 auto 0.75rem; }
+.card-actions-buttons { display: grid; gap: 0.4rem; }
+.card-actions-idle p { margin: 0; color: var(--muted); font-size: 0.9375rem; }
+.playtest-message { margin: 0; }
+
+@media (max-width: 860px) {
+  .playtest-layout { grid-template-columns: minmax(0, 1fr); }
+  .playtest-side { position: static; }
+  .play-card { width: 4.5rem; }
+  .play-card.is-tapped { margin: 0 0.8rem; }
+
+  /* On narrow screens the selected card's actions slide up from the bottom. */
+  .card-actions-wrap { display: none; }
+  .card-actions-wrap.has-card {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    max-height: 70vh;
+    overflow-y: auto;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.25);
+  }
+  .card-actions-wrap .card-actions { border-radius: calc(var(--radius) * 2) calc(var(--radius) * 2) 0 0; }
+  .card-actions-image { max-width: 8rem; }
+  .card-actions-buttons { grid-template-columns: 1fr 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-card { transition: none; }
+}
